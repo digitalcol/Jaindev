@@ -49,6 +49,47 @@ function firstSundayAfter(poonam: Civil): Civil {
 
 export type Seva = Civil & { name: string };
 
+export type SpendLine = { label: string; amount: number };
+
+/** Recorded cost of a seva that has already been held. Key is the Sunday. */
+const SPEND: Record<string, SpendLine[]> = {
+  "2026-11-1": [
+    { label: "Food", amount: 18000 },
+    { label: "Plates", amount: 2000 },
+    { label: "Transportation", amount: 2000 },
+    { label: "Tent", amount: 3200 },
+    { label: "Water", amount: 200 },
+    { label: "Tips", amount: 300 },
+    { label: "Garbage", amount: 400 },
+  ],
+};
+
+export function spendFor(day: Civil): SpendLine[] | null {
+  return SPEND[`${day.year}-${day.month}-${day.day}`] ?? null;
+}
+
+export function spendTotal(lines: SpendLine[]): number {
+  return lines.reduce((sum, line) => sum + line.amount, 0);
+}
+
+export function totalSpent(): number {
+  return Object.values(SPEND).reduce((sum, lines) => sum + spendTotal(lines), 0);
+}
+
+/** Sevas already held, only when a spend is on record. */
+export function heldSevas(now = new Date()): Seva[] {
+  const here = kolkataParts(now);
+  const today = dayNumber(here.year, here.month, here.day);
+  const out: Seva[] = [];
+  for (const poonam of POONAM) {
+    const seva = firstSundayAfter(poonam);
+    if (dayNumber(seva.year, seva.month, seva.day) >= today) continue;
+    if (!spendFor(seva)) continue;
+    out.push({ ...seva, name: poonam.name });
+  }
+  return out;
+}
+
 /** Next Annadanam dates: the Sunday after each listed Poonam. */
 export function upcomingSevas(now = new Date(), count = 12): Seva[] {
   const here = kolkataParts(now);

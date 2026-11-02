@@ -18,7 +18,11 @@ import {
   MEMBERSHIP_RUPEES,
   formatInr,
   formatSevaParts,
+  heldSevas,
   sevaPhrase,
+  spendFor,
+  spendTotal,
+  totalSpent,
   upcomingSevas,
   type Civil,
 } from "@/lib/seva";
@@ -180,11 +184,15 @@ function Intro({ mode }: { mode: "public" | "desk" }) {
 }
 
 function ScheduleCard() {
+  const held = useMemo(() => heldSevas(), []);
   const dates = useMemo(() => upcomingSevas(), []);
   const [phrase, setPhrase] = useState<string | null>(null);
+  const [openSpend, setOpenSpend] = useState(false);
 
   useEffect(() => {
-    const tick = () => setPhrase(sevaPhrase(dates[0]));
+    const next = dates[0];
+    if (!next) return;
+    const tick = () => setPhrase(sevaPhrase(next));
     tick();
     const id = window.setInterval(tick, 30_000);
     return () => window.clearInterval(id);
@@ -203,6 +211,14 @@ function ScheduleCard() {
       <div className="px-5 py-2">
       <p className="mt-1 min-h-5 text-sm font-medium tabular-nums">{phrase ?? "\u00a0"}</p>
       <ol className="mt-2 divide-y divide-border">
+        {held.map((day) => (
+          <HeldRow
+            key={`${day.year}-${day.month}-${day.day}`}
+            day={day}
+            open={openSpend}
+            onToggle={() => setOpenSpend((value) => !value)}
+          />
+        ))}
         {dates.map((day, index) => (
           <DateRow
             key={`${day.year}-${day.month}-${day.day}`}
@@ -214,6 +230,51 @@ function ScheduleCard() {
       </ol>
       </div>
     </section>
+  );
+}
+
+function HeldRow({
+  day,
+  open,
+  onToggle,
+}: {
+  day: Civil & { name: string };
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const parts = formatSevaParts(day);
+  const lines = spendFor(day) ?? [];
+  const total = spendTotal(lines);
+  return (
+    <li className="py-3 text-muted-foreground">
+      <button
+        type="button"
+        className="tap flex w-full items-baseline justify-between gap-3 text-left"
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        <div className="min-w-0">
+          <p className="text-sm">Held · {day.name}</p>
+          <p className="text-base text-foreground/70">{parts.date}</p>
+          <p className="text-sm">{parts.weekday}</p>
+        </div>
+        <p className="shrink-0 text-sm font-medium tabular-nums text-foreground">Spent {formatInr(total)}</p>
+      </button>
+      {open ? (
+        <ul className="mt-2 space-y-1">
+          {lines.map((line) => (
+            <li key={line.label} className="flex items-baseline justify-between gap-3 text-sm">
+              <span>{line.label}</span>
+              <span className="tabular-nums">{formatInr(line.amount)}</span>
+            </li>
+          ))}
+          <li className="flex items-baseline justify-between gap-3 border-t border-border pt-1 text-sm font-medium text-foreground">
+            <span>Total</span>
+            <span className="tabular-nums">{formatInr(total)}</span>
+          </li>
+        </ul>
+      ) : null}
+    </li>
   );
 }
 
@@ -251,6 +312,8 @@ function Ledger({
   const unpaidCount = paidCount === null ? null : FAMILIES.length - paidCount;
   const received = paidCount === null ? null : paidCount * MEMBERSHIP_RUPEES;
   const outstanding = unpaidCount === null ? null : unpaidCount * MEMBERSHIP_RUPEES;
+  const spent = totalSpent();
+  const left = received === null ? null : received - spent;
 
   function stateOf(id: string): boolean | null {
     if (!known) return null;
@@ -357,9 +420,10 @@ function Ledger({
         <Stat label="Paid" value={paidCount === null ? "—" : String(paidCount)} />
         <Stat label="Unpaid" value={unpaidCount === null ? "—" : String(unpaidCount)} />
       </div>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <Stat label="Received" value={received === null ? "—" : formatInr(received)} />
-        <Stat label="Still to come" value={outstanding === null ? "—" : formatInr(outstanding)} />
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        <Stat label="Received" value={received === null ? "—" : formatInr(received)} compact />
+        <Stat label="Still to come" value={outstanding === null ? "—" : formatInr(outstanding)} compact />
+        <Stat label="Left" value={left === null ? "—" : formatInr(left)} compact />
       </div>
 
       <div className="mt-4 max-w-2xl space-y-2">
@@ -544,11 +608,13 @@ function Ledger({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, compact }: { label: string; value: string; compact?: boolean }) {
   return (
     <div className="rounded-2xl bg-card px-4 py-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-lg leading-none tabular-nums sm:text-2xl">{value}</p>
+      <p className={compact ? "mt-1 text-sm leading-tight tabular-nums sm:text-xl" : "mt-1 text-lg leading-none tabular-nums sm:text-2xl"}>
+        {value}
+      </p>
     </div>
   );
 }
