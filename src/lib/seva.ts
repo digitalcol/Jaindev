@@ -62,6 +62,14 @@ const SPEND: Record<string, SpendLine[]> = {
     { label: "Tips", amount: 300 },
     { label: "Garbage", amount: 400 },
   ],
+  "2026-11-29": [
+    { label: "Food", amount: 16000 },
+    { label: "Plates", amount: 2000 },
+    { label: "Transportation", amount: 2000 },
+    { label: "Tips", amount: 200 },
+    { label: "Tent", amount: 3200 },
+    { label: "Water", amount: 250 },
+  ],
 };
 
 export function spendFor(day: Civil): SpendLine[] | null {

@@ -138,6 +138,7 @@ export const FAMILIES: Family[] = [
   { id: "110", name: "Prakash Ramachandran", flats: [flat("3052")] },
   { id: "111", name: "Roshni Abhishek Gupta", flats: [flat("4142")] },
   { id: "112", name: "Shivanath Nilange", flats: [flat("5026")], note: "9620923511" },
+  { id: "113", name: "Vallabhji Daga", flats: [flat("3174")] },
 ];
 
 const IDS = new Set(FAMILIES.map((family) => family.id));

@@ -187,7 +187,7 @@ function ScheduleCard() {
   const held = useMemo(() => heldSevas(), []);
   const dates = useMemo(() => upcomingSevas(), []);
   const [phrase, setPhrase] = useState<string | null>(null);
-  const [openSpend, setOpenSpend] = useState(false);
+  const [openSpend, setOpenSpend] = useState<string | null>(null);
 
   useEffect(() => {
     const next = dates[0];
@@ -211,14 +211,17 @@ function ScheduleCard() {
       <div className="px-5 py-2">
       <p className="mt-1 min-h-5 text-sm font-medium tabular-nums">{phrase ?? "\u00a0"}</p>
       <ol className="mt-2 divide-y divide-border">
-        {held.map((day) => (
-          <HeldRow
-            key={`${day.year}-${day.month}-${day.day}`}
-            day={day}
-            open={openSpend}
-            onToggle={() => setOpenSpend((value) => !value)}
-          />
-        ))}
+        {held.map((day) => {
+          const key = `${day.year}-${day.month}-${day.day}`;
+          return (
+            <HeldRow
+              key={key}
+              day={day}
+              open={openSpend === key}
+              onToggle={() => setOpenSpend((value) => (value === key ? null : key))}
+            />
+          );
+        })}
         {dates.map((day, index) => (
           <DateRow
             key={`${day.year}-${day.month}-${day.day}`}
